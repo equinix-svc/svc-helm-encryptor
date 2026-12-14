@@ -89,8 +89,11 @@ def apply_macsec(c, key, key_id, extra):
     peer = (extra.get("peer_mac") if c["role"] == "master" else extra.get("mac")) or ""
     if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", peer):
         peer = ""
+    kid = str(key_id).replace("-", "")
+    if not re.fullmatch(r"[0-9a-fA-F]{32}", kid):     # key.env is sourced by a shell and key_ID comes from the KME: UUIDs only
+        raise ValueError("MACsec key_ID is not a UUID")
     conf = ("KEY=%s\nKEY_ID=%s\nAN=%d\nCIPHER=%s\nPEER_MAC=%s\n"
-            % (key.hex(), key_id.replace("-", ""), int(extra.get("an", 0)) % 4, "gcm-aes-256" if len(key) == 32 else "gcm-aes-128", peer))
+            % (key.hex(), kid, int(extra.get("an", 0)) % 4, "gcm-aes-256" if len(key) == 32 else "gcm-aes-128", peer))
     atomic_write(os.path.join(c.get("dir", "/macsec"), "key.env"), conf)
 
 
